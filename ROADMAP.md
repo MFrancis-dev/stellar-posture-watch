@@ -15,7 +15,7 @@ G4 are closed below, on the runs and on the reading of the body against the repo
 and 3.4 did not close it: one maintainer wrote both callers. Every claim here names the run or
 the file it was read from.
 
-Last updated: 2026-12-09T22:40Z (ci: add the supply-chain malware scan gate)
+Last updated: 2026-12-17T11:08Z (close 9.70-9.73, pin render_report MARKDOWN_SPECIAL, MENTION, LINE_BREAK, NO_CHANGE_SUMMARY boundary tests)
 rather than three, because a contributor who picked up two of them learned no format at all. The
 organization's `ISSUE_CONTRACT.md` in `posture-sec/.github` defines PI-1: a marker line naming the
 repository, the roadmap row, the kind and the wave tier, then nine numbered sections in the order a
@@ -819,6 +819,27 @@ it is why this repository's value right now is the plumbing rather than the find
   a missing required field and a non-dict entry still return `None` (no previous state);
   `tests/test_state_validation.py` covers both raise paths, all None-returning paths, and second-
   entry validation. **Issue:** #58.
+- [x] **9.70** Pin `MARKDOWN_SPECIAL` boundary behaviour in `scripts/render_report.py`.
+  Done-when: `tests/test_scripts_render_reportpy_markdown_special.py` asserts every special
+  character and capture group 1, pins the exact printable ASCII match set, covers empty,
+  adjacent, repeated and plain non-boundary inputs, and fails if the regex changes; production
+  escaping and the hidden state comment are unchanged. **Issue:** #226.
+- [x] **9.71** Pin `MENTION` boundary behaviour in `scripts/render_report.py`.
+  Done-when: `tests/test_scripts_render_reportpy_mention.py` pins the 0/1/39/40 character
+  handle length boundaries, the `(?<![\w/])` negative lookbehind against word chars and `/`,
+  non-word prefixes, `@&#8203;` rewrite output, and plain/empty non-boundary inputs; production
+  escaping and the hidden state comment are unchanged. **Issue:** #227.
+- [x] **9.72** Pin `LINE_BREAK` boundary behaviour in `scripts/render_report.py`.
+  Done-when: `tests/test_scripts_render_reportpy_line_break.py` pins bare LF and CRLF,
+  surrounding spaces and tabs, bare CR non-match, double CR before LF, consecutive line breaks,
+  vertical tab and form feed preservation, and single-line/empty non-boundary inputs; production
+  escaping and the hidden state comment are unchanged. **Issue:** #228.
+- [x] **9.73** Pin `NO_CHANGE_SUMMARY` boundary behaviour in `scripts/render_report.py`.
+  Done-when: `tests/test_scripts_render_reportpy_no_change_summary.py` pins the exact constant
+  string and formatting invariants, asserts `render_report.main()` emits `NO_CHANGE_SUMMARY`
+  on unchanged clean and findings runs against a previous body's hidden state comment, and
+  omits it on baseline and changed runs; production escaping and the hidden state comment are
+  unchanged. **Issue:** #229.
 ## 6. Gates
 
 - [x] **G1** CI green on `main`: `ci / python` passing on the merged commit, and
@@ -884,7 +905,7 @@ it is why this repository's value right now is the plumbing rather than the find
 | 1 | The action | 11 | 11 | 100% |
 | 2 | Public shape | 12 | 13 | 92% |
 | 3 | Real use | 8 | 8 | 100% |
-| 9 (backlog) | Backlog, not scheduled | 70 | 71 | 99% |
+| 9 (backlog) | Backlog, not scheduled | 74 | 75 | 99% |
 | **All phases** | **Readiness total** | **38** | **39** | **97%** |
 | Gates | G1 to G5 | 4 | 5 | 80% |
 <!-- PROGRESS:END -->
@@ -944,6 +965,7 @@ it is why this repository's value right now is the plumbing rather than the find
 | 2026-11-04 | The summary line stops calling an unread account read. 3.6, found while closing G4, is closed here: `status_line` took one number, `len(report["accounts"])`, and called it "read", so a policy naming three accounts of which the endpoint had two printed "across 3 accounts read" above a table whose own last row says `(not read)`. It now takes the read count and the asked-about count, and the first comes from `account_status`, the same function that writes that column, so the sentence and the rows it summarises cannot drift apart again. A render of `tests/fixtures/report-findings.json` says "across 1 account read of 2 asked about." and `report-network-mismatch.json`, whose one account was skipped, says "across 0 accounts read of 1 asked about."; a report whose every account was read keeps the old shape and prints no denominator. Four cases in `TestSummaryAccountCounts` cover those branches, cross-check the line against the table, and prove the state marker byte-for-byte unchanged with `changed=false` when the previous body carries the old wording, which turns D-07's fingerprint keying from a sentence in a doc into a test, and the same pull request's `self-check / action` run read that property against the live body: job 126493053801 decoded the marker the old renderer had written into issue #6, printed 2308 characters of "no change since the previous run" and said `issue #6 needs no change, left alone`, which is 2291 plus the 17 characters of " of 3 asked about" and nothing else. The suite is 171 where it was 167, `check_action` holds its rules and `roadmap_progress.py --check` exits 0 on this branch, and the two lint steps ran locally because `ruff==0.17.3` and `mypy==2.4.0` were installed from `requirements-dev.txt` into a temporary venv outside the repository: `All checks passed!`, `10 files already formatted` after one wrapped test line was reformatted, and `Success: no issues found in 10 source files`. `README.md`'s schematic sentence is a re-render from the fixture rather than a retyping. 3.7 records the same noun error one section lower, in the heading `## Accounts read`, which is a body string keyed on by five test sites and so is not bundled here. Nothing in `action.yml` changed and no JSON field moved, so `ARCHITECTURE.md` section 2's report contract is untouched; issue #6 keeps its old first line until a run finds a change, because an unchanged issue is left alone by design. | 3.6, 3.7 (added) |
 | 2026-11-22T00:00Z | Tasks 9.63, 9.64, and 9.65 close: `tests/test_state_budget_zero.py` renders `report-findings.json` with `--max-state-entries 0` and asserts the body contains "carries 0 of 1", the marker decodes to `[]`, and the summary has `omitted == 1` and `changed` is `True`; `tests/test_state_empty_marker.py` asserts a previous body whose marker encodes `[]` reads as unchanged against a clean report and surfaces one new finding against `report-findings.json`; `tests/test_summary_keys.py` asserts the nine-key summary set, integer types on the count fields, bool on `changed`, str on `as_of`, and that `sync_issue.read_summary` and `comment_body` accept the written file. Suite moves from 402 to 417 cases. `ruff` 0.17.3 and `ruff format --check` clean. | 9.63, 9.64, 9.65 |
 | 2026-12-09 22:40 | ci: add the supply-chain malware scan gate. It scans every tracked file for the PolinRider indicators (invisible Unicode, decode-and-eval loaders, install-hook droppers, VS Code auto-run tasks, credential harvesting and exfiltration endpoints) plus risky workflow triggers, and runs OSV-Scanner over the lockfiles. The workflow runs on `pull_request` and on `push` to `main` with a read-only token, so a pull request under scan cannot reach secrets. | none ticked |
+| 2026-12-17T11:08Z | Tasks 9.70 to 9.73 close locally: added four focused stdlib unit test modules (`tests/test_scripts_render_reportpy_markdown_special.py`, `tests/test_scripts_render_reportpy_mention.py`, `tests/test_scripts_render_reportpy_line_break.py`, `tests/test_scripts_render_reportpy_no_change_summary.py`) adding 27 cases that pin boundary and non-boundary behaviour for `MARKDOWN_SPECIAL`, `MENTION`, `LINE_BREAK`, and `NO_CHANGE_SUMMARY` in `scripts/render_report.py` without modifying production code, escaping logic, or the hidden state comment format. Suite moves from 627 to 654 cases on CPython 3.11.16. | 9.70, 9.71, 9.72, 9.73 |
 
 ## 9. Last updated line format
 
